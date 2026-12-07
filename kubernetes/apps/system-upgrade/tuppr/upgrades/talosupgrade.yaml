@@ -23,3 +23,9 @@ spec:
       kind: CephCluster
       expr: |-
         status.ceph.health in ['HEALTH_OK']
+  silences:
+    # kube-prometheus-stack has no vmalert-style alertgroup label, so tuppr's own alerts are excluded by name
+    - matchers:
+        - name: alertname
+          value: Watchdog|TalosUpgrade.*|KubernetesUpgrade.*|Tuppr.*|UpgradeJobRunningTooLong
+          matchType: "!~"
