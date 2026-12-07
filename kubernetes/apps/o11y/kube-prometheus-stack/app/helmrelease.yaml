@@ -35,6 +35,10 @@ spec:
               resources:
                 requests:
                   storage: 1Gi
+    defaultRules:
+      disabled:
+        # Replaced by the ZFS ARC-aware rule in node-memory-rules below
+        NodeMemoryHighUtilization: true
     kubeEtcd:
       service:
         selector:
@@ -104,6 +108,30 @@ spec:
                 expr: (kube_pod_container_status_restarts_total - kube_pod_container_status_restarts_total offset 10m >= 1) and ignoring (reason) min_over_time(kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}[10m]) == 1
                 labels:
                   severity: critical
+      node-memory-rules:
+        groups:
+          - name: node-memory
+            rules:
+              # The upstream rule reads MemAvailable only, which on ZFS hosts (the NAS) excludes the
+              # ARC. Count ARC above its floor (c_min) as available, since the kernel can reclaim it.
+              - alert: NodeMemoryHighUtilization
+                annotations:
+                  description: Memory is filling up at {{ $labels.instance }}, has been above 90% for the last 15 minutes, is currently at {{ printf "%.2f" $value }}%.
+                  summary: Host is running out of memory.
+                expr: |
+                  100 - (
+                    (
+                      node_memory_MemAvailable_bytes{job="node-exporter"}
+                      + (
+                        clamp_min(node_zfs_arc_size{job="node-exporter"} - node_zfs_arc_c_min{job="node-exporter"}, 0)
+                        or node_memory_MemTotal_bytes{job="node-exporter"} * 0
+                      )
+                    )
+                    / node_memory_MemTotal_bytes{job="node-exporter"} * 100
+                  ) > 90
+                for: 15m
+                labels:
+                  severity: warning
       zfs-rules:
         groups:
           - name: zfs
