@@ -16,4 +16,4 @@ spec:
             summary: >-
               slskd has no parent in the Soulseek distributed network
           labels:
-            severity: critical
+            severity: warning
