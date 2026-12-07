@@ -17,7 +17,6 @@ resources:
   - ./pinepods.yaml
   - ./prowlarr.yaml
   - ./radarr.yaml
-  - ./romm.yaml
   - ./seerr.yaml
   - ./sonarr.yaml
   - ./vikunja.yaml
