@@ -11,5 +11,13 @@ spec:
     name: plugin-barman-cloud
   values:
     replicaCount: 2
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: plugin-barman-cloud
+            app.kubernetes.io/instance: plugin-barman-cloud
     certificate:
       renewBefore: 720h # 30 days
