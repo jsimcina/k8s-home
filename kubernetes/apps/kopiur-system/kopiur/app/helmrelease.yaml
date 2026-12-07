@@ -31,3 +31,31 @@ spec:
         cpu: 100m
       limits:
         memory: 2Gi
+    ui:
+      enabled: true
+      auth:
+        # The HTTPRoute sits behind the gateway-oidc SecurityPolicy, so Envoy
+        # has already authenticated every caller against authentik before a
+        # request reaches the console. Every request then runs as this one
+        # fixed identity, which the console can only impersonate by name.
+        anonymous:
+          enabled: true
+          user: &uiUser kopiur-ui-anonymous
+      # Only envoy-internal may reach the app port, so nothing in the cluster
+      # can skip the OIDC check by calling the Service directly
+      networkPolicy:
+        enabled: true
+        proxySelector:
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+      rbac:
+        bindings:
+          - role: user
+            users:
+              - *uiUser
+      serviceMonitor:
+        enabled: true
