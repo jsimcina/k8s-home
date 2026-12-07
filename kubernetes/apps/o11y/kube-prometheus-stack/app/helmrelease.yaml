@@ -142,6 +142,24 @@ spec:
                 for: 15m
                 labels:
                   severity: warning
+      network-rules:
+        groups:
+          - name: network
+            rules:
+              # From onedr0p/home-ops 5f6f4c498: alert on any NIC receive error or carrier flap on
+              # physical interfaces, instead of the drop-ratio rule silenced as too noisy.
+              - alert: NetworkReceiveErrors
+                annotations:
+                  summary: Interface {{$labels.device}} on {{$labels.instance}} reported {{$value}} receive errors in the last hour
+                expr: increase(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[1h]) > 0
+                labels:
+                  severity: critical
+              - alert: NetworkLinkFlap
+                annotations:
+                  summary: Interface {{$labels.device}} on {{$labels.instance}} lost or regained its link in the last 15 minutes
+                expr: increase(node_network_carrier_changes_total{job="node-exporter",device=~"en[op].+"}[15m]) > 0 and on (instance) (time() - node_boot_time_seconds{job="node-exporter"}) > 3600
+                labels:
+                  severity: critical
       zfs-rules:
         groups:
           - name: zfs
