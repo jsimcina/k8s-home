@@ -34,6 +34,9 @@ spec:
   datasource:
     type: alertmanager
     name: alertmanager
+    # Pinned to the uid Grafana already holds, so dashboards and alert views keep resolving if the
+    # datasource is recreated (same reason as the prometheus datasource above)
+    uid: e11b64e5-4e28-4c57-a770-c5129ac94692
     access: proxy
     jsonData:
       implementation: prometheus
