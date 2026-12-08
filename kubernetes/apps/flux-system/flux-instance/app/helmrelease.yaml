@@ -21,6 +21,7 @@ spec:
         - kustomize-controller
         - helm-controller
         - notification-controller
+        - source-watcher
       sync:
         url: https://github.com/jsimcina/k8s-home
         ref: refs/heads/main
@@ -75,6 +76,7 @@ spec:
                               group: source.toolkit.fluxcd.io
                               kind: OCIRepository
                               labelSelector: "!home-operations.com/ghcr-auth-exempt"
+                        retryInterval: 2m
                     target:
                       group: kustomize.toolkit.fluxcd.io
                       kind: Kustomization
