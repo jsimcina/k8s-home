@@ -24,5 +24,4 @@ resources:
   - ./unifi-mcp/ks.yaml
   - ./unifi-mcp-2/ks.yaml
   - ./unpoller/ks.yaml
-  - ./victoria-logs/ks.yaml
   - ./victoria-metrics/ks.yaml

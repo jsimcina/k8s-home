@@ -234,6 +234,93 @@ spec:
             requests:
               storage: 100Gi
         useStrictSecurity: true
+    vlsingle:
+      enabled: true
+      route:
+        enabled: true
+        hostnames:
+          - victoria-logs.jonandlinz.io
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+      spec:
+        extraArgs:
+          # UniFi gear sends RFC3164 timestamps in local time with no offset
+          syslog.timezone: America/Chicago
+        resources:
+          requests:
+            cpu: 100m
+          limits:
+            memory: 2Gi
+        retentionPeriod: 90d
+        # External syslog senders (UniFi gear, the NAS) point at 10.12.0.103:5514. The extra
+        # Service carries only the syslog ports, so the HTTP API stays off the LoadBalancer.
+        serviceSpec:
+          metadata:
+            name: vlsingle-syslog
+            annotations:
+              external-dns.kubernetes.io/hostname: vlogs-ingestion.jonandlinz.io
+              lbipam.cilium.io/ips: 10.12.0.103
+          spec:
+            type: LoadBalancer
+            ports:
+              - name: syslog-tcp-0
+                protocol: TCP
+                port: 5514
+                targetPort: 5514
+              - name: syslog-udp-0
+                protocol: UDP
+                port: 5514
+                targetPort: 5514
+        # The PVC starts as a Ceph clone of the victoria-logs-single volume, so the logs written
+        # before the move carry over. Both mount the volume root as -storageDataPath. A
+        # dataSource only acts at creation, so later reconciles leave the PVC alone.
+        storage:
+          storageClassName: ceph-block
+          resources:
+            requests:
+              storage: 50Gi
+          dataSource:
+            kind: PersistentVolumeClaim
+            name: server-volume-victoria-logs-0
+        # Stream fields stay at the VictoriaLogs defaults, as with victoria-logs-single
+        syslogSpec:
+          tcpListeners:
+            - listenPort: 5514
+          udpListeners:
+            - listenPort: 5514
+        # fsGroup 65534 makes the kubelet re-own the cloned files, which uid 1000 wrote
+        useStrictSecurity: true
+    vlagent:
+      enabled: true
+      spec:
+        k8sCollector:
+          # Resume from victoria-logs-collector's read offsets. Without them vlagent reads every
+          # container log on the node from the start and stores those lines a second time.
+          checkpointsPath: /var/lib/vl-collector/vlagent-kubernetes-checkpoints.json
+          decolorizeFields:
+            - _msg
+          streamFields:
+            - kubernetes.pod_name
+            - kubernetes.pod_namespace
+            - kubernetes.container_name
+            - kubernetes.pod_labels.app.kubernetes.io/name
+        remoteWriteSettings:
+          maxDiskUsagePerURL: 10GB
+        # A CPU request stops the operator from adding its default CPU limit
+        resources:
+          requests:
+            cpu: 50m
+          limits:
+            memory: 512Mi
+        volumes:
+          - name: vl-collector-data
+            hostPath:
+              path: /var/lib/vl-collector
+              type: DirectoryOrCreate
+        volumeMounts:
+          - name: vl-collector-data
+            mountPath: /var/lib/vl-collector
     kubelet:
       vmScrape:
         spec:
