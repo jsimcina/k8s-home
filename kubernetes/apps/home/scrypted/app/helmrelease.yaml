@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/koush/scrypted
-              tag: full@sha256:e78b4fcecdd6c61acaaf22b50ccef303c738da58cc0be57afdb116521df52296
+              tag: full@sha256:230d79ced6f2e850fe30f2153d44e1bf58ac387576c1d103c50ed5aac83de258
             env:
               #SCRYPTED_DOCKER_AVAHI: true
               TZ: America/Chicago
