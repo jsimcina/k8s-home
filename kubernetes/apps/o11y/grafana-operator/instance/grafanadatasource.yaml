@@ -11,9 +11,16 @@ spec:
   datasource:
     type: prometheus
     name: prometheus
+    # The uid grafana-operator generated from this object, pinned so dashboards keep resolving if it
+    # is recreated. victoria-metrics' defaultDatasources points the chart's dashboards at it.
+    # spec.uid cannot be added to an existing object (CEL immutability rule), so this uses the
+    # deprecated datasource.uid fallback.
+    uid: ba4255e2-2e9d-4e45-a3b4-7211c517609b
     access: proxy
     isDefault: true
-    url: http://prometheus-operated.o11y.svc.cluster.local:9090
+    jsonData:
+      timeInterval: 20s
+    url: http://vmsingle-victoria-metrics.o11y.svc.cluster.local:8428
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadatasource_v1beta1.json
 apiVersion: grafana.integreatly.org/v1beta1
@@ -30,4 +37,4 @@ spec:
     access: proxy
     jsonData:
       implementation: prometheus
-    url: http://alertmanager-operated.o11y.svc.cluster.local:9093
+    url: http://vmalertmanager-victoria-metrics.o11y.svc.cluster.local:9093

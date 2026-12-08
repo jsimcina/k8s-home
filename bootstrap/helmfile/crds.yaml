@@ -29,7 +29,7 @@ releases:
     inherit:
       - template: default
 
-  - name: kube-prometheus-stack
+  - name: prometheus-operator-crds
     namespace: o11y
     inherit:
       - template: default
