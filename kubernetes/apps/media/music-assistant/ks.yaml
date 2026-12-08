@@ -15,9 +15,8 @@ spec:
   path: "./kubernetes/apps/media/music-assistant/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: music-assistant
   targetNamespace: media
   postBuild:
     substitute:

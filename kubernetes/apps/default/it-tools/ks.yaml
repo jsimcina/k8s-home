@@ -14,7 +14,6 @@ spec:
       APP: it-tools
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: it-tools
   targetNamespace: default

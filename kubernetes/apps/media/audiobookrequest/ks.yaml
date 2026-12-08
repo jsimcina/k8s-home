@@ -16,9 +16,8 @@ spec:
   path: ./kubernetes/apps/media/audiobookrequest/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: audiobookrequest
   targetNamespace: media
   interval: 1h
   postBuild:

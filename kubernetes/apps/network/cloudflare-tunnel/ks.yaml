@@ -15,7 +15,6 @@ spec:
         name: cloudflare-tunnel-id-secret
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cloudflare-tunnel
   targetNamespace: network

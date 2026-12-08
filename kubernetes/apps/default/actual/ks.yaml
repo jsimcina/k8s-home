@@ -14,9 +14,8 @@ spec:
   path: "./kubernetes/apps/default/actual/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: actual
   targetNamespace: default
   postBuild:
     substitute:

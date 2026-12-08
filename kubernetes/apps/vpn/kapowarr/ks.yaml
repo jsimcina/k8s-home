@@ -14,9 +14,8 @@ spec:
       namespace: rook-ceph
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: kapowarr
   targetNamespace: vpn
   wait: false # no flux ks dependents
   interval: 1h

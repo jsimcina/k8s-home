@@ -12,7 +12,6 @@ spec:
   path: "./kubernetes/apps/o11y/headlamp/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: headlamp
   targetNamespace: o11y

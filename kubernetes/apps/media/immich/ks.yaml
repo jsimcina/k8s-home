@@ -22,7 +22,6 @@ spec:
       APP: immich
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: immich
   targetNamespace: media

@@ -9,9 +9,8 @@ spec:
   path: ./kubernetes/apps/o11y/blackbox-exporter/lan
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: blackbox-exporter
   targetNamespace: o11y
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
@@ -27,7 +26,6 @@ spec:
   path: ./kubernetes/apps/o11y/blackbox-exporter/vpn
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: blackbox-exporter
   targetNamespace: o11y

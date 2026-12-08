@@ -13,9 +13,8 @@ spec:
       namespace: rook-ceph
   path: ./kubernetes/apps/media/audiobookshelf/app
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: audiobookshelf
   targetNamespace: media
   prune: true
   interval: 1h

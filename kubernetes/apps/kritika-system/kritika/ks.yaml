@@ -23,9 +23,8 @@ spec:
   path: ./kubernetes/apps/kritika-system/kritika/database
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: kritika
   targetNamespace: kritika-system
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
@@ -47,7 +46,6 @@ spec:
   path: ./kubernetes/apps/kritika-system/kritika/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: kritika
   targetNamespace: kritika-system

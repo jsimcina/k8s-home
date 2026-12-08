@@ -14,9 +14,8 @@ spec:
   path: ./kubernetes/apps/vpn/chaptarr/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: chaptarr
   targetNamespace: vpn
   interval: 1h
   postBuild:

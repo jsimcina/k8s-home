@@ -16,7 +16,6 @@ spec:
       KOPIUR_PGID: "65532"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: memini
   targetNamespace: default

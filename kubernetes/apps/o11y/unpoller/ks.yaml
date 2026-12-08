@@ -9,7 +9,6 @@ spec:
   path: ./kubernetes/apps/o11y/unpoller/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: unpoller
   targetNamespace: o11y

@@ -11,7 +11,6 @@ spec:
   path: ./kubernetes/apps/o11y/talos-logs-relay/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: talos-logs-relay
   targetNamespace: o11y
