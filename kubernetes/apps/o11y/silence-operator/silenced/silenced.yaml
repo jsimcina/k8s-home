@@ -35,3 +35,17 @@ spec:
     - name: instance
       value: "^.*.jonandlinz.com.*"
       matchType: "=~"
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/observability.giantswarm.io/silence_v1alpha2.json
+# TEMPORARY (remove after 2026-12-10): the Prometheus history import splits each series at
+# the import point, so predict_linear over the short imported stub misfires on /var and the
+# 24h churn rate spikes once. Both settle on their own after the cutover.
+apiVersion: observability.giantswarm.io/v1alpha2
+kind: Silence
+metadata:
+  name: vm-cutover-transient
+spec:
+  matchers:
+    - name: alertname
+      value: "^(CephNodeDiskspaceWarning|TooHighChurnRate24h)$"
+      matchType: "=~"

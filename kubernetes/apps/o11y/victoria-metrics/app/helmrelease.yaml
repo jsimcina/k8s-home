@@ -9,9 +9,12 @@ spec:
     kind: OCIRepository
     name: victoria-metrics
   interval: 1h
-  # Runs next to kube-prometheus-stack, which stays the source of truth until the cutover.
   # The chart ships the VictoriaMetrics CRDs as plain CRDs (crds.plain: true), so Helm applies them
   # before the VMSingle/VMAgent/VMAlert objects and Flux replaces them on upgrade (crds: CreateReplace).
+  valuesFrom:
+    - kind: ConfigMap
+      name: flux-metrics-configmap
+      valuesKey: flux-metrics.yaml
   values:
     fullnameOverride: victoria-metrics
     global:
@@ -21,56 +24,149 @@ spec:
       crds:
         cleanup:
           enabled: false
-      # Keep kube-prometheus-stack's AlertmanagerConfig from turning into a live VMAlertmanagerConfig
-      # with real receivers, which would page twice. Remove at the cutover.
+      # The Alertmanager routes live in alertmanager.config below and nothing uses AlertmanagerConfig.
+      # Skipping the conversion stops a stray AlertmanagerConfig from adding a second set of receivers.
       extraArgs:
         controller.disableReconcileFor: AlertmanagerConfig
       operator:
         enable_converter_ownership: true
-    # kube-prometheus-stack runs node-exporter (hostPort 9100) and kube-state-metrics; vmagent
-    # scrapes both through their converted ServiceMonitors. Enable these at the cutover.
     prometheus-node-exporter:
-      enabled: false
-    kube-state-metrics:
-      enabled: false
+      # As in kube-prometheus-stack
+      image:
+        distroless: true
     grafana:
       enabled: false
-    # Grafana runs through grafana-operator and its dashboards come from kube-prometheus-stack
     defaultDashboards:
-      enabled: false
+      dashboards:
+        apiserver:
+          enabled: true
+        # Grafana runs through grafana-operator, which the chart's grafana.enabled does not see
+        grafana-overview:
+          enabled: true
+        k8s-resources-cluster:
+          enabled: true
+        k8s-resources-namespace:
+          enabled: true
+        k8s-resources-node:
+          enabled: true
+        k8s-resources-nodes-overview:
+          enabled: true
+        k8s-resources-pod:
+          enabled: true
+        k8s-resources-workload:
+          enabled: true
+        k8s-resources-workloads-namespace:
+          enabled: true
+        node-cluster-rsrc-use:
+          enabled: true
+        node-rsrc-use:
+          enabled: true
+        nodes:
+          enabled: true
+        persistentvolumesusage:
+          enabled: true
+      grafanaOperator:
+        enabled: true
+        spec:
+          folder: o11y
+    defaultDatasources:
+      victoriametrics:
+        # Points the chart's dashboards at the grafana-operator datasource. Keep in sync with
+        # grafana-operator/instance/grafanadatasource.yaml.
+        datasources:
+          - name: prometheus
+            type: prometheus
+            access: proxy
+            uid: ba4255e2-2e9d-4e45-a3b4-7211c517609b
+            isDefault: true
     defaultRules:
       rules:
-        # Replaced by the ZFS ARC-aware rule in kube-prometheus-stack's node-memory-rules, which moves here at the cutover
+        # Replaced by the ZFS ARC-aware rule in node-memory-rules below
         NodeMemoryHighUtilization:
           enabled: false
         RecordingRulesNoData:
           spec:
             # The kube-scheduler quantile rules often have no samples
             expr: sum(vmalert_recording_rules_last_evaluation_samples{group!="kube-scheduler.rules"}) without(id) < 1
-      sources:
-        # These follow the disabled subcharts by default, but the exporters run in kube-prometheus-stack
-        kube-state-metrics:
-          enabled: true
-        node-exporter:
-          enabled: true
     external:
       grafana:
         host: https://grafana.jonandlinz.io
         datasource: prometheus
     alertmanager:
-      # Side by side: every alert goes to the blackhole receiver. The real routes move here at the cutover.
       config:
         route:
-          receiver: blackhole
+          receiver: pushover
+          group_by: ["alertname", "cluster", "job"]
+          group_interval: 5m
+          group_wait: 1m
+          repeat_interval: 12h
+          routes:
+            - receiver: blackhole
+              # RecordingRulesNoData is vmalert reporting on itself (authentik records series that don't exist); never page on it
+              matchers: ['alertname =~ "InfoInhibitor|RecordingRulesNoData"']
+            - receiver: heartbeat
+              matchers: ['alertname = "Watchdog"']
+              group_interval: 2m
+              group_wait: 0s
+              repeat_interval: 2m30s
+            - receiver: pushover
+              matchers: ['severity = "critical"']
+        inhibit_rules:
+          - equal: ["alertname", "namespace"]
+            source_matchers: ['severity = "critical"']
+            target_matchers: ['severity = "warning"']
         receivers:
           - name: blackhole
+          - name: heartbeat
+            webhook_configs:
+              - url_file: /etc/vm/secrets/vmalertmanager-secret/ALERTMANAGER_HEARTBEAT_URL
+          - name: pushover
+            pushover_configs:
+              - html: true
+                message: |-
+                  {{- range .Alerts }}
+                  {{- if ne .Annotations.description "" }}
+                    {{ .Annotations.description }}
+                  {{- else if ne .Annotations.summary "" }}
+                    {{ .Annotations.summary }}
+                  {{- else if ne .Annotations.message "" }}
+                    {{ .Annotations.message }}
+                  {{- else }}
+                    Alert description not available
+                  {{- end }}
+                  {{- if gt (len .Labels.SortedPairs) 0 }}
+                    <small>
+                    {{- range .Labels.SortedPairs }}
+                      <b>{{ .Name }}:</b> {{ .Value }}
+                    {{- end }}
+                    </small>
+                  {{- end }}
+                  {{- end }}
+                priority: |-
+                  {{ if eq .Status "firing" }}1{{ else }}0{{ end }}
+                send_resolved: true
+                sound: gamelan
+                title: >-
+                  [{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}
+                token_file: /etc/vm/secrets/vmalertmanager-secret/ALERTMANAGER_PUSHOVER_TOKEN
+                url_title: View in Alertmanager
+                user_key_file: /etc/vm/secrets/vmalertmanager-secret/PUSHOVER_USER_KEY
       monzoTemplate:
         enabled: false
+      route:
+        enabled: true
+        hostnames:
+          - alertmanager.jonandlinz.io
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
       spec:
+        externalURL: https://alertmanager.jonandlinz.io
         image:
           repository: prometheus/alertmanager
-        # Ignore every VMAlertmanagerConfig, so only the blackhole config above is loaded
-        selectAllByDefault: false
+        # Mounted at /etc/vm/secrets/vmalertmanager-secret/, read by the *_file fields above
+        secrets:
+          - vmalertmanager-secret
         storage:
           volumeClaimTemplate:
             spec:
@@ -86,16 +182,6 @@ spec:
         parentRefs:
           - name: envoy-internal
             namespace: network
-      spec:
-        # Evaluate every rule except kube-prometheus-stack's own. The chart's default rules replace
-        # those, and converting both would record the same series twice.
-        ruleNamespaceSelector: {}
-        ruleSelector:
-          matchExpressions:
-            - key: app.kubernetes.io/instance
-              operator: NotIn
-              values:
-                - kube-prometheus-stack
     vmagent:
       spec:
         # On another node, vmagent keeps scraping into its queue while the vmsingle node restarts
@@ -122,20 +208,6 @@ spec:
             cpu: 50m
           limits:
             memory: 1Gi
-        # Skip kube-prometheus-stack's control plane ServiceMonitors; the chart's own scrapes below
-        # cover the same targets. Its kube-state-metrics and node-exporter monitors stay selected.
-        serviceScrapeNamespaceSelector: {}
-        serviceScrapeSelector:
-          matchExpressions:
-            - key: app
-              operator: NotIn
-              values:
-                - kube-prometheus-stack-apiserver
-                - kube-prometheus-stack-coredns
-                - kube-prometheus-stack-kube-controller-manager
-                - kube-prometheus-stack-kube-etcd
-                - kube-prometheus-stack-kube-scheduler
-                - kube-prometheus-stack-kubelet
         useStrictSecurity: true
     vmsingle:
       route:
@@ -218,3 +290,78 @@ spec:
               scheme: https
               tlsConfig:
                 insecureSkipVerify: true
+    extraRules:
+      dockerhub-rules:
+        groups:
+          - name: dockerhub
+            rules:
+              - alert: DockerhubRateLimitRisk
+                annotations:
+                  summary: There are {{ $value }} containers pulling from Dockerhub. This may lead to rate limiting.
+                expr: count(time() - container_last_seen{image=~"(docker.io).*",container!=""} < 30) > 100
+                labels:
+                  severity: critical
+      oom-rules:
+        groups:
+          - name: oom
+            rules:
+              - alert: OomKilled
+                annotations:
+                  summary: Container {{ $labels.container }} in pod {{ $labels.namespace }}/{{ $labels.pod }} has been OOMKilled {{ $value }} times in the last 10 minutes.
+                expr: (kube_pod_container_status_restarts_total - kube_pod_container_status_restarts_total offset 10m >= 1) and ignoring (reason) min_over_time(kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}[10m]) == 1
+                labels:
+                  severity: critical
+      node-memory-rules:
+        groups:
+          - name: node-memory
+            rules:
+              # The upstream rule reads MemAvailable only, which on ZFS hosts (the NAS) excludes the
+              # ARC. Count ARC above its floor (c_min) as available, since the kernel can reclaim it.
+              - alert: NodeMemoryHighUtilization
+                annotations:
+                  description: Memory is filling up at {{ $labels.instance }}, has been above 90% for the last 15 minutes, is currently at {{ printf "%.2f" $value }}%.
+                  summary: Host is running out of memory.
+                expr: |
+                  100 - (
+                    (
+                      node_memory_MemAvailable_bytes{job="node-exporter"}
+                      + (
+                        clamp_min(node_zfs_arc_size{job="node-exporter"} - node_zfs_arc_c_min{job="node-exporter"}, 0)
+                        or node_memory_MemTotal_bytes{job="node-exporter"} * 0
+                      )
+                    )
+                    / node_memory_MemTotal_bytes{job="node-exporter"} * 100
+                  ) > 90
+                for: 15m
+                labels:
+                  severity: warning
+      network-rules:
+        groups:
+          - name: network
+            rules:
+              # From onedr0p/home-ops 5f6f4c498: alert on any NIC receive error or carrier flap on
+              # physical interfaces, instead of the drop-ratio rule silenced as too noisy.
+              # increase_prometheus keeps Prometheus semantics: MetricsQL's increase counts a new
+              # series' first sample from zero, which would fire on every exporter restart.
+              - alert: NetworkReceiveErrors
+                annotations:
+                  summary: Interface {{$labels.device}} on {{$labels.instance}} reported {{$value}} receive errors in the last hour
+                expr: increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[1h]) > 0
+                labels:
+                  severity: critical
+              - alert: NetworkLinkFlap
+                annotations:
+                  summary: Interface {{$labels.device}} on {{$labels.instance}} lost or regained its link in the last 15 minutes
+                expr: increase_prometheus(node_network_carrier_changes_total{job="node-exporter",device=~"en[op].+"}[15m]) > 0 and on (instance) (time() - node_boot_time_seconds{job="node-exporter"}) > 3600
+                labels:
+                  severity: critical
+      zfs-rules:
+        groups:
+          - name: zfs
+            rules:
+              - alert: ZfsUnexpectedPoolState
+                annotations:
+                  summary: ZFS pool {{$labels.zpool}} on {{$labels.instance}} is in a unexpected state {{$labels.state}}
+                expr: node_zfs_zpool_state{state!="online"} > 0
+                labels:
+                  severity: critical
