@@ -24,7 +24,7 @@ spec:
       expr: |-
         status.ceph.health in ['HEALTH_OK']
   silences:
-    # kube-prometheus-stack has no vmalert-style alertgroup label, so tuppr's own alerts are excluded by name
+    # Silence everything except the heartbeat and tuppr's own upgrade alerts, which are excluded by name
     - matchers:
         - name: alertname
           value: Watchdog|TalosUpgrade.*|KubernetesUpgrade.*|Tuppr.*|UpgradeJobRunningTooLong
