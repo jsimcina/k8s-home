@@ -115,5 +115,7 @@ releases:
     namespace: flux-system
     inherit:
       - template: default
+    labels:
+      path: flux-operator/instance
     needs:
       - flux-system/flux-operator
