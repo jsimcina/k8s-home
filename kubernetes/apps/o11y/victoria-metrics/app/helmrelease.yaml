@@ -102,7 +102,8 @@ spec:
           repeat_interval: 12h
           routes:
             - receiver: blackhole
-              matchers: ['alertname = "InfoInhibitor"']
+              # RecordingRulesNoData is vmalert reporting on itself (authentik records series that don't exist); never page on it
+              matchers: ['alertname =~ "InfoInhibitor|RecordingRulesNoData"']
             - receiver: heartbeat
               matchers: ['alertname = "Watchdog"']
               group_interval: 2m
