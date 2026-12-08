@@ -9,9 +9,8 @@ spec:
   path: ./kubernetes/apps/miroir-system/miroir/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: miroir
   targetNamespace: miroir-system
   wait: true
 ---
@@ -27,8 +26,7 @@ spec:
   path: ./kubernetes/apps/miroir-system/miroir/config
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: miroir
   targetNamespace: miroir-system
   wait: true

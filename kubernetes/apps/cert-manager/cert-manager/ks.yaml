@@ -22,8 +22,7 @@ spec:
   path: ./kubernetes/apps/cert-manager/cert-manager/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cert-manager
   targetNamespace: cert-manager
   timeout: 5m

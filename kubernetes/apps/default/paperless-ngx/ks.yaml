@@ -16,9 +16,8 @@ spec:
   path: ./kubernetes/apps/default/paperless-ngx/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: paperless-ngx
   targetNamespace: default
   interval: 1h
   postBuild:

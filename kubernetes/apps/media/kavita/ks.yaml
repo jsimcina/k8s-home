@@ -14,9 +14,8 @@ spec:
   path: ./kubernetes/apps/media/kavita/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: kavita
   targetNamespace: media
   wait: false # no flux ks dependents
   interval: 1h

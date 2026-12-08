@@ -9,7 +9,6 @@ spec:
   path: ./kubernetes/apps/system-upgrade/talos-backup/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: talos-backup
   targetNamespace: system-upgrade

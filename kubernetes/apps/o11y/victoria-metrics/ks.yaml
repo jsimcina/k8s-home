@@ -12,7 +12,6 @@ spec:
   path: ./kubernetes/apps/o11y/victoria-metrics/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: victoria-metrics
   targetNamespace: o11y

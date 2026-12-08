@@ -14,9 +14,8 @@ spec:
   path: "./kubernetes/apps/default/changedetection/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: changedetection
   targetNamespace: default
   postBuild:
     substitute:

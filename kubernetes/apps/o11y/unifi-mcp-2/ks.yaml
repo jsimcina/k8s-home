@@ -12,7 +12,6 @@ spec:
       APP: unifi-mcp-2
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: unifi-mcp-2
   targetNamespace: o11y

@@ -19,7 +19,6 @@ spec:
       APP: zwave-js-ui
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: zwave-js-ui
   targetNamespace: home

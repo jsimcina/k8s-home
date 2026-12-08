@@ -18,9 +18,8 @@ spec:
   path: "./kubernetes/apps/home/scrypted/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: scrypted
   targetNamespace: home
   postBuild:
     substitute:
@@ -38,7 +37,6 @@ spec:
   path: "./kubernetes/apps/home/scrypted/nvr-exporter"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: scrypted
   targetNamespace: home

@@ -14,9 +14,8 @@ spec:
   path: ./kubernetes/apps/default/bambu-connect/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: bambu-connect
   targetNamespace: default
   interval: 1h
   postBuild:

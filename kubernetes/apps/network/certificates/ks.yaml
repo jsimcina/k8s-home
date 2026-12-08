@@ -1,5 +1,4 @@
 ---
-
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -10,9 +9,8 @@ spec:
   path: ./kubernetes/apps/network/certificates/import
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: certificates
   targetNamespace: network
   wait: true
 ---
@@ -29,7 +27,6 @@ spec:
   path: ./kubernetes/apps/network/certificates/export
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: certificates
   targetNamespace: network

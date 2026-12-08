@@ -11,9 +11,8 @@ spec:
   path: ./kubernetes/apps/media/dashbrr/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: dashbrr
   targetNamespace: media
   wait: false # no flux ks dependents
   interval: 1h

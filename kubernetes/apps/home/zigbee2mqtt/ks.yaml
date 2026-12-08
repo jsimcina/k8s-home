@@ -19,7 +19,6 @@ spec:
       APP: zigbee2mqtt
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: zigbee2mqtt
   targetNamespace: home

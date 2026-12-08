@@ -12,7 +12,6 @@ spec:
       APP: webhook
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: webhook
   targetNamespace: default

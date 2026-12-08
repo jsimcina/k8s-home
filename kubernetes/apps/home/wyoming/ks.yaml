@@ -7,9 +7,8 @@ spec:
   path: ./kubernetes/apps/home/wyoming/piper
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: wyoming
   targetNamespace: home
   interval: 1h
   postBuild:
@@ -24,9 +23,8 @@ spec:
   path: ./kubernetes/apps/home/wyoming/whisper
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: wyoming
   targetNamespace: home
   interval: 1h
   postBuild:
