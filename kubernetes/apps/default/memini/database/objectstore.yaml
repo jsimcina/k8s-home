@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/barmancloud.cnpg.io/objectstore_v1.json
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: memini-postgres
+spec:
+  configuration:
+    data:
+      compression: bzip2
+    destinationPath: s3://cnpg/memini/
+    endpointURL: https://531a6d1ed13dfc473dcac1270662c109.r2.cloudflarestorage.com
+    s3Credentials:
+      accessKeyId:
+        name: memini-postgres-s3
+        key: aws-access-key-id
+      secretAccessKey:
+        name: memini-postgres-s3
+        key: aws-access-key-secret
+    wal:
+      compression: bzip2
+  instanceSidecarConfiguration:
+    resources:
+      requests:
+        cpu: 10m
+      limits:
+        memory: 256Mi
+  retentionPolicy: 30d
