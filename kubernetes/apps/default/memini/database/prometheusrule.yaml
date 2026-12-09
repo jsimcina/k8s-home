@@ -1,0 +1,19 @@
+---
+# Reminder to switch the Cluster bootstrap from initdb to recovery; delete this file in the same PR
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: memini-postgres-initdb
+spec:
+  groups:
+    - name: memini-postgres-initdb.rules
+      rules:
+        - alert: PostgresInitdbBootstrap
+          expr: max by (namespace, job) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="default",pod=~"memini-postgres-[0-9]+"}) > 0
+          annotations:
+            summary: >-
+              memini-postgres has a base backup but still bootstraps with initdb, so switch it to recovery
+          for: 1h
+          labels:
+            severity: warning

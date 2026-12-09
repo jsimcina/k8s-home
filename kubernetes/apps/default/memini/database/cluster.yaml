@@ -1,0 +1,59 @@
+---
+# Dedicated cluster for memini, built like kritika-postgres, with WAL archiving
+# and daily base backups to R2 through the barman-cloud plugin.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/cluster_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: memini-postgres
+spec:
+  instances: 2
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ImageCatalog
+    name: memini-postgres
+    major: 18
+  postgresql:
+    extensions:
+      - name: vchord
+    shared_preload_libraries:
+      - vchord
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: preferred
+  primaryUpdateMethod: switchover
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+    podAntiAffinityType: required
+    additionalPodAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchExpressions:
+              - key: nodatabase
+                operator: Exists
+          topologyKey: kubernetes.io/hostname
+  storage:
+    size: 5Gi
+    storageClass: miroir-local
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: memini-postgres
+        serverName: pg18
+  # First deploy starts an empty database; memories arrive through `memini import`.
+  # Once a base backup exists, switch this to `recovery` from the memini-postgres
+  # object store (the memini-postgres-initdb alert fires until then), so a rebuild
+  # restores the backups instead of starting empty.
+  bootstrap:
+    initdb:
+      database: memini
+      owner: memini

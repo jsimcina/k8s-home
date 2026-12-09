@@ -3,10 +3,51 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: memini-database
+spec:
+  dependsOn:
+    - name: cloudnative-pg
+      namespace: database
+    - name: cloudnative-pg-barman-cloud
+      namespace: database
+    - name: miroir-config
+      namespace: miroir-system
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      name: memini-postgres
+      namespace: default
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      name: memini
+      namespace: default
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      current: status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      current: has(status.applied) && status.applied
+  interval: 1h
+  path: ./kubernetes/apps/default/memini/database
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: memini
+  targetNamespace: default
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: memini
 spec:
+  # The kopiur component stays while the old SQLite PVC is kept: dropping it would prune
+  # the PVC (reclaim Delete) and the SnapshotPolicy, whose Delete policy removes its snapshots
   components:
     - ../../../../components/kopiur/backup
+  dependsOn:
+    - name: memini-database
   interval: 1h
   path: ./kubernetes/apps/default/memini/app
   postBuild:
