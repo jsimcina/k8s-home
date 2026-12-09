@@ -13,4 +13,4 @@ spec:
           image:
             # The pgsty image uses the CloudNativePG extension layout (lib/, share/extension/), the
             # default library and control paths; the -18 suffix is the Postgres major of this row
-            reference: ghcr.io/pgsty/cnpg/vchord:1.5.0-18
+            reference: ghcr.io/pgsty/cnpg/vchord:1.5.0-18@sha256:4d9b1d96766b90ca7b81627f7487b1425661daa1cb701ce0e1d42eedd2ca5b32
