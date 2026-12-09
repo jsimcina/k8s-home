@@ -9,7 +9,7 @@ metadata:
     # so it must stay pullable unauthenticated. See ../../ghcr-credentials.
     home-operations.com/ghcr-auth-exempt: "true"
 spec:
-  interval: 15m
+  interval: 1h
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
