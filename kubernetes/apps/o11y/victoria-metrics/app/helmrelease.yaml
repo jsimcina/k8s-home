@@ -20,6 +20,10 @@ spec:
     global:
       image:
         registry: quay.io
+      # Sets spec.license.acceptEULA and the <appVersion>-enterprise image on VMSingle, VMAgent,
+      # VMAlert, VLSingle and VLAgent (chart >= 0.100.1, operator >= 0.76.0)
+      license:
+        acceptEULA: true
     victoria-metrics-operator:
       crds:
         cleanup:
@@ -113,7 +117,20 @@ spec:
               matchers: ['severity = "critical"']
         inhibit_rules:
           - equal: ["alertname", "namespace"]
-            source_matchers: ['severity = "critical"']
+            source_matchers:
+              [
+                'severity = "critical"',
+                'alertname !~ "NetworkReceiveErrors|SwitchPortReceiveErrors"',
+              ]
+            target_matchers: ['severity = "warning"']
+          # The network error rules have a warning and a critical per interface; only the same
+          # interface's critical hides its warning
+          - equal: ["alertname", "namespace", "instance", "device", "ifName"]
+            source_matchers:
+              [
+                'severity = "critical"',
+                'alertname =~ "NetworkReceiveErrors|SwitchPortReceiveErrors"',
+              ]
             target_matchers: ['severity = "warning"']
         receivers:
           - name: blackhole
@@ -219,9 +236,8 @@ spec:
             namespace: network
       spec:
         extraArgs:
-          # Enterprise feature; the image comes from mutatingadmissionpolicy.yaml
+          # Enterprise feature; global.license.acceptEULA selects the enterprise image
           downsampling.period: 30d:5m
-          eula: "true"
         resources:
           requests:
             cpu: 150m
@@ -426,14 +442,29 @@ spec:
         groups:
           - name: network
             rules:
-              # From onedr0p/home-ops 5f6f4c498: alert on any NIC receive error or carrier flap on
-              # physical interfaces, instead of the drop-ratio rule silenced as too noisy.
+              # From onedr0p/home-ops 5f6f4c498 and #12407: any NIC receive error on a physical
+              # interface is a warning that stays up 6h; a sustained error ratio pages.
               # increase_prometheus keeps Prometheus semantics: MetricsQL's increase counts a new
               # series' first sample from zero, which would fire on every exporter restart.
               - alert: NetworkReceiveErrors
                 annotations:
-                  summary: Interface {{$labels.device}} on {{$labels.instance}} reported {{$value}} receive errors in the last hour
+                  summary: Interface {{$labels.device}} on {{$labels.instance}} reported {{$value | humanize}} receive errors in one hour
                 expr: increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[1h]) > 0
+                keep_firing_for: 6h
+                labels:
+                  severity: warning
+              - alert: NetworkReceiveErrors
+                annotations:
+                  summary: Interface {{$labels.device}} on {{$labels.instance}} dropped {{$value | humanizePercentage}} of received packets as errors in the last 15 minutes
+                expr: |-
+                  increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[15m])
+                  /
+                  (
+                    increase_prometheus(node_network_receive_packets_total{job="node-exporter",device=~"en[op].+"}[15m])
+                    + increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[15m])
+                  ) > 0.0001
+                  and
+                  increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[15m]) > 100
                 labels:
                   severity: critical
               - alert: NetworkLinkFlap
