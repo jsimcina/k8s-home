@@ -33,7 +33,7 @@ spec:
           app:
             image: &image
               repository: ghcr.io/esphome/esphome
-              tag: 2026.11.2
+              tag: 2026.11.3
             env:
               TZ: America/Chicago
               PLATFORMIO_CORE_DIR: /config/platformio
