@@ -1,0 +1,46 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: memini-embed
+spec:
+  groups:
+    - name: memini-embed.rules
+      rules:
+        # Replaces the chart's MeminiEmbedErrors, which fires on any single error. Its only hit
+        # was one canceled write (a client dropping the request), and memini stores such
+        # writes vectorless and re-embeds them. This one ignores cancellations and needs a
+        # real failure rate: at least 3 errors and 10% of embed calls in the window.
+        - alert: MeminiEmbedErrors
+          expr: |-
+            (
+              sum by (class) (increase(memini_embed_call_errors_total{kind!="canceled"}[30m])) >= 3
+            )
+            and
+            (
+              sum by (class) (increase(memini_embed_call_errors_total{kind!="canceled"}[30m]))
+                / clamp_min(sum by (class) (increase(memini_embed_call_duration_seconds_count[30m])), 1)
+              > 0.1
+            )
+          for: 10m
+          annotations:
+            summary: >-
+              memini {{ $labels.class }} embeddings are failing
+            description: >-
+              Over 10% of memini's {{ $labels.class }} embedding calls failed in the last 30
+              minutes (excluding canceled requests). Check OpenRouter and the memini logs.
+          labels:
+            severity: warning
+        # What actually hurts recall: memories stuck without a vector.
+        - alert: MeminiEmbedBackfillStuck
+          expr: max(memini_embed_backfill_pending) > 0
+          for: 2h
+          annotations:
+            summary: >-
+              {{ $value }} memini memories have had no embedding for 2 hours
+            description: >-
+              Memories without a vector are only found by keyword search until memini re-embeds
+              them. Check the embedder (OpenRouter key and quota) and the memini logs.
+          labels:
+            severity: warning

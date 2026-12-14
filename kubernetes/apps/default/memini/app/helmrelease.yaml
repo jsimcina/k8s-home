@@ -68,6 +68,10 @@ spec:
       enabled: true
     prometheusRule:
       enabled: true
+      rules:
+        # Replaced by prometheusrule.yaml: the chart's rule fires on any single error
+        embedErrors:
+          enabled: false
     persistence:
       data:
         enabled: false
