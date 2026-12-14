@@ -70,11 +70,14 @@ claude mcp add --scope user --transport http unifi-2 "$UNIFI2_MCP_URL" \
 claude mcp remove --scope user home-assistant >/dev/null 2>&1 || true
 claude mcp add --scope user --transport http home-assistant \
   http://home-assistant-mcp.home.svc.cluster.local/mcp >/dev/null
-# The key stays in the mounted secret; only the host and user go into ~/.claude.json
+# Only the host and user go into ~/.claude.json. truenas-mcp refuses a key file that group or
+# others can read, and fsGroup makes the /secrets copy group-readable, so it gets a 0600 copy.
 claude mcp remove --scope user truenas >/dev/null 2>&1 || true
 if [ -n "${TRUENAS_URL:-}" ] && [ -f /secrets/truenas-api-key ]; then
+  mkdir -p "$HOME/.config/truenas-mcp"
+  (umask 077 && cat /secrets/truenas-api-key >"$HOME/.config/truenas-mcp/api-key")
   claude mcp add --scope user truenas -e TRUENAS_URL="$TRUENAS_URL" -e TRUENAS_API_USER="${TRUENAS_API_USER:-}" \
-    -e TRUENAS_API_KEY_FILE=/secrets/truenas-api-key -- "$HOME/.local/share/mise/shims/truenas-mcp" >/dev/null
+    -e TRUENAS_API_KEY_FILE="$HOME/.config/truenas-mcp/api-key" -- "$HOME/.local/share/mise/shims/truenas-mcp" >/dev/null
 fi
 # Plugin MCP header helpers don't inherit *_API_KEY env vars, so memini reads its key from this file
 mkdir -p "$HOME/.config/memini"
