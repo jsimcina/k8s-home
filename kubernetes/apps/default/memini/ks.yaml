@@ -5,8 +5,13 @@ kind: Kustomization
 metadata:
   name: memini
 spec:
+  # The kopiur component stays while the old SQLite PVC is kept: dropping it would prune
+  # the PVC (reclaim Delete) and the SnapshotPolicy, whose Delete policy removes its snapshots
   components:
     - ../../../../components/kopiur/backup
+  dependsOn:
+    - name: cloudnative-pg-databases
+      namespace: database
   interval: 1h
   path: ./kubernetes/apps/default/memini/app
   postBuild:
