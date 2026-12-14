@@ -11,8 +11,11 @@ spec:
   interval: 1h
   values:
     # Second operator replica (leader election) so a node drain or crash doesn't stall
-    # reconciles; a PodDisruptionBudget follows once the chart supports it (0.30).
+    # reconciles, and a PDB so a drain can't take both down at once.
     replicaCount: 2
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
     monitoring:
       grafanaDashboard:
         create: true

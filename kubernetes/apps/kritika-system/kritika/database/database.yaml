@@ -9,6 +9,12 @@ spec:
     name: kritika-postgres
   name: kritika
   owner: kritika
+  # CNPG 1.31+ revokes CONNECT from PUBLIC on databases it creates, so a fresh initdb
+  # rebuild would lock out the app's login role, which isn't the owner. Existing
+  # databases keep their grants; this makes a rebuild safe.
+  permissions:
+    connect:
+      - name: kritika_app
   extensions:
     - name: vector
     - name: vchord
