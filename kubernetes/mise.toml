@@ -37,6 +37,67 @@ arg "<ks>" help="Name of the Flux Kustomization"
 '''
 run = 'mise run //kubernetes:render-local-ks "$usage_ns" "$usage_ks" | kubectl delete -f -'
 
+# Run before and after work that cuts the nodes off the network (core switch firmware updates).
+# A snapshot taken while a node is unreachable makes librbd break that node's exclusive lock and
+# blocklist its kernel Ceph client, which leaves every RBD volume on the node read-only until a
+# reboot. Pausing kopiur schedules removes the trigger; noout stops Ceph rebalancing meanwhile.
+[tasks.network-maintenance]
+description = "Pause or resume kopiur snapshots and Ceph rebalancing around network maintenance"
+usage = '''
+arg "<action>" help="start before the work, stop after it" {
+  choices "start" "stop"
+}
+'''
+run = '''
+ceph() { kubectl -n rook-ceph exec deploy/rook-ceph-tools -- ceph "$@"; }
+log() { mise run //:log "$@"; }
+
+set_suspend() {
+    kubectl get snapshotschedules.kopiur.home-operations.com -A --no-headers -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name |
+        while read -r ns name; do
+            kubectl -n "$ns" patch snapshotschedules.kopiur.home-operations.com "$name" --type=merge \
+                --field-manager=network-maintenance -p "{\"spec\":{\"schedule\":{\"suspend\":$1}}}" >/dev/null
+        done
+}
+
+in_flight() {
+    kubectl get snapshots.kopiur.home-operations.com -A -o json |
+        jq -r '.items[] | select(.status.phase as $p | ["Succeeded","Failed","Discovered"] | index($p) | not) | "\(.metadata.namespace)/\(.metadata.name) \(.status.phase // "unknown")"'
+}
+
+if [[ "$usage_action" == "start" ]]; then
+    set_suspend true
+    log info "Suspended kopiur snapshot schedules"
+    ceph osd set noout
+    # Standalone assignments, so a failed query aborts the task instead of reading as "none"
+    for _ in $(seq 60); do
+        pending=$(in_flight)
+        [[ -z "$pending" ]] && break
+        sleep 10
+    done
+    if [[ -n "$pending" ]]; then
+        log warn "Snapshots still running after 10 minutes; wait for them before cutting the network:"
+        echo "$pending"
+        exit 1
+    fi
+    log info "No snapshots in flight; safe to start the network work"
+else
+    health=$(ceph health detail)
+    if [[ "$health" == *OSD_SLOW_PING_TIME* ]]; then
+        log warn "Ceph still reports slow OSD heartbeats; rerun once they clear"
+        grep -A3 OSD_SLOW_PING_TIME <<<"$health"
+        exit 1
+    fi
+    node_ips=$(kubectl get nodes -o jsonpath='{.items[*].status.addresses[?(@.type=="InternalIP")].address}' | tr ' ' '|')
+    if ceph osd blocklist ls 2>/dev/null | grep -E "^(${node_ips}):0/"; then
+        log warn "A node's kernel Ceph client is blocklisted (above): drain and reboot that node unless it has rebooted since"
+    fi
+    ceph osd unset noout
+    set_suspend null
+    log info "Resumed kopiur snapshot schedules"
+fi
+'''
+
 [tasks.prune-pods]
 description = "Prune pods in Failed, Pending, or Succeeded state"
 run = '''

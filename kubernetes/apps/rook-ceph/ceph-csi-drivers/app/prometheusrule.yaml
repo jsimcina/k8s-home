@@ -1,0 +1,49 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ceph-csi-rules
+spec:
+  groups:
+    - name: ceph-csi.rules
+      rules:
+        # When a node stops answering Ceph (for example during a switch firmware update) and a
+        # snapshot needs an RBD image's exclusive lock, librbd breaks the lock and blocklists the
+        # node's whole kernel client. Every RBD volume on that node then goes read-only and new
+        # maps fail with "(108) Cannot send after transport endpoint shutdown". The client never
+        # recovers on its own; only draining and rebooting the node clears it.
+        - alert: CephRbdVolumeReadOnly
+          expr: |-
+            max by (instance, device, mountpoint) (
+              node_filesystem_readonly{job="node-exporter",device=~"/dev/rbd[0-9]+"} == 1
+              or node_filesystem_device_error{job="node-exporter",device=~"/dev/rbd[0-9]+"} == 1
+            )
+          for: 5m
+          annotations:
+            summary: >-
+              RBD volume {{ $labels.device }} on {{ $labels.instance }} is read-only or unreadable
+            description: >-
+              RBD volume {{ $labels.device }} on {{ $labels.instance }} is read-only or unreadable.
+              Ceph has probably blocklisted the node: check `ceph osd blocklist ls` for its IP.
+              If it is listed, drain and reboot the node.
+          labels:
+            severity: critical
+
+        # Baseline is a handful of failed mounts per node per week; the blocklisted node in the
+        # 2026-12-14 incident logged 55 in under 2 hours.
+        - alert: VolumeMountFailures
+          expr: |-
+            sum by (node) (
+              increase_prometheus(storage_operation_duration_seconds_count{job="kubelet",operation_name="volume_mount",status!="success"}[15m])
+            ) > 5
+          for: 5m
+          annotations:
+            summary: >-
+              {{ $value | humanize }} volume mounts failed on {{ $labels.node }} in the last 15 minutes
+            description: >-
+              {{ $value | humanize }} volume mounts failed on {{ $labels.node }} in the last 15 minutes.
+              If pods there show "rbd: map failed: (108) Cannot send after transport endpoint shutdown",
+              Ceph has blocklisted the node (`ceph osd blocklist ls`): drain and reboot it.
+          labels:
+            severity: critical
