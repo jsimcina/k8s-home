@@ -7,6 +7,23 @@ resources:
   - ./helmrelease.yaml
   - ./ocirepository.yaml
   - ./rbac.yaml
+patches:
+  # .bash_history is root-owned 0600 (written by `kubectl exec` as root), so the
+  # uid-1000 kopiur mover can't read it and the snapshot fails. Shell history isn't
+  # worth backing up. An explicit list replaces kopiur's defaults, so keep the
+  # Linux-relevant ones. This lives here, not in ks.yaml, because the FluxInstance
+  # overwrites every child Kustomization's spec.patches with its HelmRelease defaults.
+  # Targeted by kind: the policy is still named ${APP} until postBuild substitution.
+  - target:
+      kind: SnapshotPolicy
+    patch: |-
+      - op: add
+        path: /spec/files
+        value:
+          ignoreRules:
+            - /lost+found
+            - .snapshot
+            - /.bash_history
 configMapGenerator:
   - name: paseo-scripts
     files:
