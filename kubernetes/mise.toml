@@ -69,13 +69,15 @@ if [[ "$usage_action" == "start" ]]; then
     set_suspend true
     log info "Suspended kopiur snapshot schedules"
     ceph osd set noout
+    # Standalone assignments, so a failed query aborts the task instead of reading as "none"
     for _ in $(seq 60); do
-        [[ -z "$(in_flight)" ]] && break
+        pending=$(in_flight)
+        [[ -z "$pending" ]] && break
         sleep 10
     done
-    if [[ -n "$(in_flight)" ]]; then
+    if [[ -n "$pending" ]]; then
         log warn "Snapshots still running after 10 minutes; wait for them before cutting the network:"
-        in_flight
+        echo "$pending"
         exit 1
     fi
     log info "No snapshots in flight; safe to start the network work"
