@@ -12,6 +12,7 @@ spec:
   values:
     controllers:
       main:
+        type: deployment
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -19,6 +20,8 @@ spec:
             image:
               repository: ghcr.io/eleboucher/memini
             env:
+              # Database memini on the shared postgres cluster; MEMINI_POSTGRES_DSN comes from memini-secret
+              MEMINI_BACKEND: postgres
               MEMINI_EMBED_BASE_URL: https://openrouter.ai/api/v1
               MEMINI_EMBED_MODEL: openai/text-embedding-3-small
               MEMINI_API_KEYS_FILE: /etc/memini/api-keys.yaml
@@ -67,7 +70,7 @@ spec:
       enabled: true
     persistence:
       data:
-        existingClaim: "{{ .Release.Name }}"
+        enabled: false
       api-keys:
         enabled: true
       tmp:

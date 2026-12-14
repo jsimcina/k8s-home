@@ -1,0 +1,50 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: memini-postgres
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword-connect
+  target:
+    name: memini-postgres-credentials
+    template:
+      type: kubernetes.io/basic-auth
+      data:
+        username: memini_db
+        password: "{{ .MEMINI_POSTGRES_PASS }}"
+  dataFrom:
+    - extract:
+        key: memini
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/databaserole_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: memini
+spec:
+  cluster:
+    name: postgres
+  name: memini_db
+  login: true
+  passwordSecret:
+    name: memini-postgres-credentials
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/database_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: memini
+spec:
+  cluster:
+    name: postgres
+  name: memini
+  owner: memini_db
+  # memini_db isn't a superuser, so the operator creates the extensions. vchord (VectorChord
+  # 1.1.1) is already preloaded on this cluster for immich, which is also memini's reference
+  # version (its compose.yaml uses vchord-postgres:pg18-v1.1.1).
+  extensions:
+    - name: vector
+    - name: vchord

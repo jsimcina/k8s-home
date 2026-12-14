@@ -13,6 +13,7 @@ resources:
   - ./immich.yaml
   - ./lidarr.yaml
   - ./manyfold.yaml
+  - ./memini.yaml
   - ./paperless-ngx.yaml
   - ./pinepods.yaml
   - ./prowlarr.yaml
