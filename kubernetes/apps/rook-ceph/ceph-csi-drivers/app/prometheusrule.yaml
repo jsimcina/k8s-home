@@ -13,18 +13,22 @@ spec:
         # node's whole kernel client. Every RBD volume on that node then goes read-only and new
         # maps fail with "(108) Cannot send after transport endpoint shutdown". The client never
         # recovers on its own; only draining and rebooting the node clears it.
+        #
+        # Only node_filesystem_readonly is used: it comes from the mount options, and ext4
+        # remounts read-only on the first failed write. node_filesystem_device_error is always 1
+        # for RBD mounts here, because node-exporter runs as uid 65534 and can't statfs the
+        # kubelet's root-only globalmount directories, so it would fire on every volume.
         - alert: CephRbdVolumeReadOnly
           expr: |-
             max by (instance, device, mountpoint) (
               node_filesystem_readonly{job="node-exporter",device=~"/dev/rbd[0-9]+"} == 1
-              or node_filesystem_device_error{job="node-exporter",device=~"/dev/rbd[0-9]+"} == 1
             )
           for: 5m
           annotations:
             summary: >-
-              RBD volume {{ $labels.device }} on {{ $labels.instance }} is read-only or unreadable
+              RBD volume {{ $labels.device }} on {{ $labels.instance }} is read-only
             description: >-
-              RBD volume {{ $labels.device }} on {{ $labels.instance }} is read-only or unreadable.
+              RBD volume {{ $labels.device }} on {{ $labels.instance }} is read-only.
               Ceph has probably blocklisted the node: check `ceph osd blocklist ls` for its IP.
               If it is listed, drain and reboot the node.
           labels:
