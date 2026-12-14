@@ -18,7 +18,7 @@ spec:
           app:
             image:
               repository: ghcr.io/sirkirby/unifi-network-mcp
-              tag: 0.55.2@sha256:f4cf2ed0261680128f7af48901123d626c4da206ab3600c6260fd25cc206be7f
+              tag: 0.58.0@sha256:b2631358378c10f7c11a04d833257ca160c2dda6607585dbe2ffd9bea9ddb5fc
             env:
               HOME: /tmp
               TZ: America/Chicago
