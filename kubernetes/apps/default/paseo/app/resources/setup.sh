@@ -11,6 +11,14 @@ DOCS="$HOME/home-docs" # private network/device docs
 [ -x "$HOME/.local/bin/mise" ] || curl -fsSL https://mise.run | sh
 # node runs plugin hooks and memini's MCP header helper; uv runs the unifi-network plugin
 mise use -g --quiet kubectl flux2 talos gh helm kustomize yq just sops age node@lts uv
+# The repo's mise tasks (flate, minijinja, gum), the lefthook pre-commit tools, the kubectl
+# plugins and the TrueNAS MCP server
+mise use -g --quiet gum stern lefthook oxfmt shellcheck zizmor \
+  github:home-operations/flate github:mitsuhiko/minijinja github:home-operations/kopiur \
+  "github:elsesiy/kubectl-view-secret[bin=kubectl-view_secret]" \
+  "github:rook/kubectl-rook-ceph[bin=kubectl-rook_ceph]" \
+  "github:cloudnative-pg/cloudnative-pg[asset_pattern=kubectl-cnpg_*_linux_x86_64.tar.gz]" \
+  github:truenas/truenas-mcp@1.0.2
 [ -x "$HOME/.local/bin/claude" ] || curl -fsSL https://claude.ai/install.sh | bash
 
 # Git over HTTPS with the PAT
@@ -22,6 +30,8 @@ git -C "$REPO" pull -q --ff-only || true
 [ -d "$DOCS/.git" ] || git clone -q https://github.com/jsimcina/home-docs "$DOCS"
 git -C "$DOCS" pull -q --ff-only || true
 mise trust -q "$REPO"
+# Commits from agents get the same formatting and shellcheck hooks as local ones
+(cd "$REPO" && lefthook install >/dev/null 2>&1) || true
 
 # The repo's mise env points KUBECONFIG/TALOSCONFIG at these gitignored files
 cat >"$REPO/kubeconfig" <<KUBECONFIG
@@ -55,6 +65,20 @@ claude mcp add --scope user --transport http unifi "$UNIFI_MCP_URL" \
 claude mcp remove --scope user unifi-2 >/dev/null 2>&1 || true
 claude mcp add --scope user --transport http unifi-2 "$UNIFI2_MCP_URL" \
   --header "Authorization: Bearer $UNIFI2_MCP_TOKEN" >/dev/null
+# claude.ai connectors don't load with a long-lived OAuth token, so Home Assistant goes through
+# the in-cluster ha-mcp instead
+claude mcp remove --scope user home-assistant >/dev/null 2>&1 || true
+claude mcp add --scope user --transport http home-assistant \
+  http://home-assistant-mcp.home.svc.cluster.local/mcp >/dev/null
+# Only the host and user go into ~/.claude.json. truenas-mcp refuses a key file that group or
+# others can read, and fsGroup makes the /secrets copy group-readable, so it gets a 0600 copy.
+claude mcp remove --scope user truenas >/dev/null 2>&1 || true
+if [ -n "${TRUENAS_URL:-}" ] && [ -f /secrets/truenas-api-key ]; then
+  mkdir -p "$HOME/.config/truenas-mcp"
+  (umask 077 && cat /secrets/truenas-api-key >"$HOME/.config/truenas-mcp/api-key")
+  claude mcp add --scope user truenas -e TRUENAS_URL="$TRUENAS_URL" -e TRUENAS_API_USER="${TRUENAS_API_USER:-}" \
+    -e TRUENAS_API_KEY_FILE="$HOME/.config/truenas-mcp/api-key" -- "$HOME/.local/share/mise/shims/truenas-mcp" >/dev/null
+fi
 # Plugin MCP header helpers don't inherit *_API_KEY env vars, so memini reads its key from this file
 mkdir -p "$HOME/.config/memini"
 (umask 077 && jq -n --arg u "$MEMINI_BASE_URL" --arg k "$MEMINI_API_KEY" --arg t "$(date -u +%FT%TZ)" \
