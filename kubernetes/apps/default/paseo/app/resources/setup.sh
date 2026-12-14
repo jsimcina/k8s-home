@@ -12,13 +12,15 @@ DOCS="$HOME/home-docs" # private network/device docs
 # node runs plugin hooks and memini's MCP header helper; uv runs the unifi-network plugin
 mise use -g --quiet kubectl flux2 talos gh helm kustomize yq just sops age node@lts uv
 # The repo's mise tasks (flate, minijinja, gum), the lefthook pre-commit tools, the kubectl
-# plugins and the TrueNAS MCP server
+# plugins and the TrueNAS MCP server, pinned so Renovate proposes its updates
+# renovate: datasource=github-releases depName=truenas/truenas-mcp
+TRUENAS_MCP_VERSION=v1.0.2
 mise use -g --quiet gum stern lefthook oxfmt shellcheck zizmor \
   github:home-operations/flate github:mitsuhiko/minijinja github:home-operations/kopiur \
   "github:elsesiy/kubectl-view-secret[bin=kubectl-view_secret]" \
   "github:rook/kubectl-rook-ceph[bin=kubectl-rook_ceph]" \
   "github:cloudnative-pg/cloudnative-pg[asset_pattern=kubectl-cnpg_*_linux_x86_64.tar.gz]" \
-  github:truenas/truenas-mcp@1.0.2
+  "github:truenas/truenas-mcp@${TRUENAS_MCP_VERSION#v}"
 [ -x "$HOME/.local/bin/claude" ] || curl -fsSL https://claude.ai/install.sh | bash
 
 # Git over HTTPS with the PAT
