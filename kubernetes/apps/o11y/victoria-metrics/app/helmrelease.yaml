@@ -38,6 +38,12 @@ spec:
       # As in kube-prometheus-stack
       image:
         distroless: true
+      # The chart's defaultArgs, but excluding only /var/lib/kubelet/pods/ instead of all of
+      # /var/lib/kubelet/: each CSI volume's node-wide globalmount under plugins/ is then
+      # reported, so CephRbdVolumeReadOnly can see a blocklisted node's volumes turn read-only.
+      defaultArgs:
+        - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/pods/.+)($|/)
+        - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
     grafana:
       enabled: false
     defaultDashboards:
