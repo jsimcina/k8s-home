@@ -10,6 +10,9 @@ spec:
     name: cloudnative-pg
   interval: 1h
   values:
+    # Second operator replica (leader election) so a node drain or crash doesn't stall
+    # reconciles; a PodDisruptionBudget follows once the chart supports it (0.30).
+    replicaCount: 2
     monitoring:
       grafanaDashboard:
         create: true

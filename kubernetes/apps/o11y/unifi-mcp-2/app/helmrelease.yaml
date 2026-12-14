@@ -23,6 +23,9 @@ spec:
               HOME: /tmp
               TZ: America/Chicago
               UNIFI_MCP_HTTP_ENABLED: "true"
+              # The websocket only feeds unifi_recent_events and roughly doubles the
+              # controller's idle CPU; event history still comes from unifi_list_events.
+              UNIFI_NETWORK_WEBSOCKET_ENABLED: "false"
               UNIFI_MCP_HOST: 0.0.0.0
               UNIFI_MCP_PORT: &port 3000
               # Complete Host-header allowlist; a request for any other host gets 421
