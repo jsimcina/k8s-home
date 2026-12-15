@@ -489,3 +489,36 @@ spec:
                 expr: node_zfs_zpool_state{state!="online"} > 0
                 labels:
                   severity: critical
+      syslog-rules:
+        groups:
+          # vmauth sends /select/logsql/* to VictoriaLogs, so vmalert runs LogsQL groups too.
+          # Each host's 5-minute line count becomes a series; a host with no lines writes no sample.
+          - name: syslog-recording
+            type: vlogs
+            interval: 5m
+            rules:
+              # format:rfc3164 keeps network gear (UniFi devices at both sites) and drops pod and
+              # Talos logs, some of which carry their own hostname field
+              - record: syslog:host_lines:5m
+                expr: '_time:5m format:rfc3164 hostname:~".+" | stats by (hostname) count() as lines'
+          - name: syslog
+            rules:
+              # Access points and gateways log every few minutes, while switches can go quiet for
+              # over 4 hours. Hosts that logged in 80% of the 5-minute windows of the day before
+              # count as chatty and alert after 30 minutes; the rest alert after 6 hours. The
+              # offset keeps the silence itself out of that day. A removed or renamed device
+              # alerts until its series is 2 days old.
+              - alert: SyslogHostSilent
+                annotations:
+                  summary: >-
+                    {{ $labels.hostname }} has sent no syslog to VictoriaLogs for {{ $value | humanizeDuration }}
+                expr: |-
+                  (time() - tlast_over_time(syslog:host_lines:5m[2d])) > 21600
+                  or
+                  (
+                    (time() - tlast_over_time(syslog:host_lines:5m[2d])) > 1800
+                    and on (hostname)
+                    count_over_time(syslog:host_lines:5m[1d] offset 6h) > 230
+                  )
+                labels:
+                  severity: warning
