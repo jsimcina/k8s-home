@@ -54,6 +54,12 @@ spec:
                 nodeAffinityType:
                   - requiredDuringSchedulingIgnoredDuringExecution
             - name: RemovePodsViolatingNodeTaints
+              args:
+                # Cilium briefly taints nodes agent-not-ready while its agent restarts (upgrades),
+                # and a cordon adds unschedulable; neither should evict running pods.
+                excludedTaints:
+                  - node.cilium.io/agent-not-ready
+                  - node.kubernetes.io/unschedulable
             - name: RemovePodsViolatingTopologySpreadConstraint
           plugins:
             balance:
