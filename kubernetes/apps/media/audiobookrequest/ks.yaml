@@ -6,7 +6,6 @@ metadata:
   name: audiobookrequest
 spec:
   components:
-    - ../../../../components/zeroscaler
     - ../../../../components/kopiur/backup
   dependsOn:
     - name: cloudnative-pg-databases
