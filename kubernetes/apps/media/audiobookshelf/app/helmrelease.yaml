@@ -23,7 +23,7 @@ spec:
             fsGroupChangePolicy: OnRootMismatch
         containers:
           app:
-            image:
+            image: &image
               repository: ghcr.io/advplyr/audiobookshelf
               tag: 3.0.0@sha256:fa87af8f53744247b52ccefbfa7a99e825eb561acad2012e41fe562387db97ef
             env:
@@ -31,6 +31,7 @@ spec:
               AUDIOBOOKSHELF_GID: 1000
               CONFIG_PATH: /config
               METADATA_PATH: /config/metadata
+              REACT_CLIENT_PATH: /client-react
             probes:
               liveness: &probes
                 enabled: true
@@ -40,11 +41,9 @@ spec:
                     path: /healthcheck
                     port: &port 80
               readiness: *probes
-            securityContext:
+            securityContext: &securityContext
               allowPrivilegeEscalation: false
-              # v3's React client rewrites its .next build (base path) under /app/client-react at
-              # startup, so the root filesystem must be writable (ENOENT mkdir otherwise)
-              readOnlyRootFilesystem: false
+              readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
             resources:
               requests:
@@ -52,6 +51,14 @@ spec:
                 memory: 150Mi
               limits:
                 memory: 1Gi
+        initContainers:
+          # v3's Next.js client rewrites its .next build (base path) at startup. Copy it from the
+          # read-only image into an emptyDir so the root filesystem can stay read-only.
+          # Drop this once upstream prepares the build at image time (advplyr/audiobookshelf#5877).
+          copy-client:
+            image: *image
+            command: ["sh", "-c", "cp -a /app/client-react/. /client-react/"]
+            securityContext: *securityContext
     service:
       app:
         ports:
@@ -71,6 +78,10 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /.npm
+      client-react:
+        type: emptyDir
+        globalMounts:
+          - path: /client-react
       media:
         type: nfs
         server: nas.jonandlinz.com
