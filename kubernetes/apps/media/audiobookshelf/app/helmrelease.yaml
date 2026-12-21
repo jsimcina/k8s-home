@@ -42,7 +42,9 @@ spec:
               readiness: *probes
             securityContext:
               allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
+              # v3's React client rewrites its .next build (base path) under /app/client-react at
+              # startup, so the root filesystem must be writable (ENOENT mkdir otherwise)
+              readOnlyRootFilesystem: false
               capabilities: { drop: ["ALL"] }
             resources:
               requests:
