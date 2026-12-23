@@ -23,15 +23,14 @@ spec:
             fsGroupChangePolicy: OnRootMismatch
         containers:
           app:
-            image: &image
+            image:
               repository: ghcr.io/advplyr/audiobookshelf
-              tag: 3.0.0@sha256:fa87af8f53744247b52ccefbfa7a99e825eb561acad2012e41fe562387db97ef
+              tag: 3.0.1@sha256:75bb72d40f0bc36791f24c3a1aef95cd4ddab3e1e39ad5eab9ea4fca91a9ef69
             env:
               AUDIOBOOKSHELF_UID: 1000
               AUDIOBOOKSHELF_GID: 1000
               CONFIG_PATH: /config
               METADATA_PATH: /config/metadata
-              REACT_CLIENT_PATH: /client-react
             probes:
               liveness: &probes
                 enabled: true
@@ -51,14 +50,6 @@ spec:
                 memory: 150Mi
               limits:
                 memory: 1Gi
-        initContainers:
-          # v3's Next.js client rewrites its .next build (base path) at startup. Copy it from the
-          # read-only image into an emptyDir so the root filesystem can stay read-only.
-          # Drop this once upstream prepares the build at image time (advplyr/audiobookshelf#5877).
-          copy-client:
-            image: *image
-            command: ["sh", "-c", "cp -a /app/client-react/. /client-react/"]
-            securityContext: *securityContext
     service:
       app:
         ports:
@@ -78,10 +69,12 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /.npm
-      client-react:
+      # 3.0.1 prepares the client build at image time, so the root stays read-only; give Next a
+      # writable disk cache for images and data instead of letting it disable them
+      next-cache:
         type: emptyDir
         globalMounts:
-          - path: /client-react
+          - path: /app/client-react/.next/cache
       media:
         type: nfs
         server: nas.jonandlinz.com
