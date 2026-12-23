@@ -29,7 +29,7 @@ spec:
           node-01:
             image:
               repository: ghcr.io/siderolabs/talosctl
-              tag: v1.14.8@sha256:b57594815969e7dcd4e3bf59b4da39a23902217fdcc6f0cc1924dac17482883f
+              tag: v1.14.9@sha256:e7059c6a91efeaa29613dc45ce1a0fa48573e74c2fecd4dbfb74606d2af289d9
             args: ["--nodes", "10.12.0.11", "etcd", "defrag"]
             env: &env
               TALOSCONFIG: /var/run/secrets/talos.dev/config
@@ -46,7 +46,7 @@ spec:
           node-02:
             image:
               repository: ghcr.io/siderolabs/talosctl
-              tag: v1.14.8@sha256:b57594815969e7dcd4e3bf59b4da39a23902217fdcc6f0cc1924dac17482883f
+              tag: v1.14.9@sha256:e7059c6a91efeaa29613dc45ce1a0fa48573e74c2fecd4dbfb74606d2af289d9
             args: ["--nodes", "10.12.0.12", "etcd", "defrag"]
             env: *env
             securityContext: *securityContext
@@ -55,7 +55,7 @@ spec:
           app:
             image:
               repository: ghcr.io/siderolabs/talosctl
-              tag: v1.14.8@sha256:b57594815969e7dcd4e3bf59b4da39a23902217fdcc6f0cc1924dac17482883f
+              tag: v1.14.9@sha256:e7059c6a91efeaa29613dc45ce1a0fa48573e74c2fecd4dbfb74606d2af289d9
             args: ["--nodes", "10.12.0.13", "etcd", "defrag"]
             env: *env
             securityContext: *securityContext
