@@ -241,3 +241,12 @@ serviceSubnets:
 apiVersion: v1alpha1
 kind: KubePrismConfig
 port: 7445
+---
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+# spegel (kube-system) serves every registry from the node's NodePort; containerd falls back to the
+# upstream registry when spegel does not have the image. Talos >= 1.15 deletes mirror directories
+# under /etc/cri/conf.d/hosts it did not create, so spegel no longer writes its own.
+name: "*"
+endpoints:
+  - url: http://127.0.0.1:30020
