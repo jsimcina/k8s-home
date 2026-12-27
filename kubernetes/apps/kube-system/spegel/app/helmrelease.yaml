@@ -10,7 +10,14 @@ spec:
     name: spegel
   interval: 1h
   values:
+    # Talos >= 1.15 deletes every directory under /etc/cri/conf.d/hosts it did not create, so the
+    # mirrors are RegistryMirrorConfig documents in talos/cluster.yaml.j2 pointing at this NodePort,
+    # and spegel no longer writes its own mirror configuration
+    service:
+      registry:
+        nodePort: 30020
     serviceMonitor:
       enabled: true
     spegel:
+      containerdMirrorAdd: false
       containerdRegistryConfigPath: /etc/cri/conf.d/hosts
