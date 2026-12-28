@@ -10,6 +10,13 @@ spec:
     name: rook-ceph
   interval: 1h
   values:
+    csi:
+      # Rook 1.21.5 still defaults to ceph-csi v3.18.1, whose retried
+      # DeleteVolume fails with "image ID is empty" (ceph/ceph-csi#6582).
+      # Drop this pin once Rook's default catches up.
+      cephcsi:
+        repository: quay.io/cephcsi/cephcsi
+        tag: v3.18.2@sha256:55eac6e7afc3e48c545bb4f4686ddd068a9db9528726e1aed2babd85de861544
     image:
       repository: ghcr.io/rook/ceph
     monitoring:
