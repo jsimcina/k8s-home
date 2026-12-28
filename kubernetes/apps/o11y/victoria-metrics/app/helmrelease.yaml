@@ -503,38 +503,23 @@ spec:
                 expr: '_time:5m format:rfc3164 hostname:~".+" | stats by (hostname) count() as lines'
           - name: syslog
             rules:
-              # How long a host may stay silent depends on how often it logged in the day before,
-              # counted in 5-minute windows (288 a day):
-              # - over 80% (access points, gateways): 30 minutes
-              # - over 25% (the core switch, which has gone 4.4 hours): 6 hours
-              # - the rest (quiet switches, the PDU, which can log in 2 hours a week): 24 hours
-              # A host counts as busy if either the last day before the 6-hour mark or the day
-              # before that qualifies, so neither the silence itself nor a short history
-              # demotes it before the 24-hour limit. A removed or renamed device alerts until its
-              # series is 3 days old.
-              - alert: SyslogHostSilent
+              # Most UniFi devices log only when they patch, restart or fail, so a quiet switch,
+              # AP or PDU is normal and per-device silence alerts were mostly noise. Only the
+              # gateways log in every 5-minute window (APs at both sites have gone 1.5-4 hours
+              # quiet), so a silent gateway means the site or the syslog path is down.
+              # A host qualifies if it logged in at least 287 of the 288 windows of either the
+              # day before the 6-hour mark or the day before that, so the silence itself does
+              # not demote it for about 30 hours.
+              - alert: SyslogGatewaySilent
                 annotations:
                   summary: >-
                     {{ $labels.hostname }} has sent no syslog to VictoriaLogs for {{ $value | humanizeDuration }}
                 expr: |-
-                  (time() - tlast_over_time(syslog:host_lines:5m[3d])) > 86400
-                  or
+                  (time() - tlast_over_time(syslog:host_lines:5m[3d])) > 1800
+                  and on (hostname)
                   (
-                    (time() - tlast_over_time(syslog:host_lines:5m[3d])) > 21600
-                    and on (hostname)
-                    (
-                      count_over_time(syslog:host_lines:5m[1d] offset 6h) > 72
-                      or count_over_time(syslog:host_lines:5m[1d] offset 1d) > 72
-                    )
-                  )
-                  or
-                  (
-                    (time() - tlast_over_time(syslog:host_lines:5m[3d])) > 1800
-                    and on (hostname)
-                    (
-                      count_over_time(syslog:host_lines:5m[1d] offset 6h) > 230
-                      or count_over_time(syslog:host_lines:5m[1d] offset 1d) > 230
-                    )
+                    count_over_time(syslog:host_lines:5m[1d] offset 6h) >= 287
+                    or count_over_time(syslog:host_lines:5m[1d] offset 1d) >= 287
                   )
                 labels:
                   severity: warning
