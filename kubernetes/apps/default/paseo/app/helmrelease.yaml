@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/getpaseo/paseo
-              tag: 0.22.4@sha256:08484d62f217e968f5e473b2cf0ba79f98ae95b0e3df036714e2dc813f1a81b6
+              tag: 0.23.3@sha256:2bf267cdf6865b5cbb53186c38361daa24b7182564376da640c555092691b943
             # Starts as root to install OS packages, sets up tools and Claude Code as paseo (uid 1000),
             # then hands off to the image's own entrypoint, which drops to paseo for the daemon
             command: ["/usr/bin/tini", "--", "/bin/bash", "/scripts/entrypoint.sh"]
